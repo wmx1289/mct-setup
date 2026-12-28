@@ -66,7 +66,7 @@ button{cursor:pointer}.primary{background:var(--blue);color:white;border:0;borde
  <div id="sbMessage" class="small" style="margin-top:10px" role="status"></div>
 </div>
 <nav class="tabs" id="tabs">
- <button class="active" data-tab="basic">기본정보</button><button data-tab="tools">공구세팅</button><button data-tab="origin">좌표세팅</button><button data-tab="cut">가공조건</button><button data-tab="check">작업체크</button><button data-tab="saved">저장목록</button>
+ <button class="active" data-tab="basic">기본정보</button><button data-tab="tools">공구세팅</button><button data-tab="origin">좌표세팅</button><button data-tab="cut">가공조건</button><button data-tab="check">작업체크</button>
 </nav>
 <section id="basic" class="panel">
  <div class="card"><h2>01. 장비 및 제품 정보</h2>
@@ -126,17 +126,20 @@ function renderTools(){$("toolList").innerHTML="";tools.forEach((t,i)=>{let el=d
 function renderChecks(){$("checks").innerHTML="";taskNames.forEach((t,i)=>{let l=document.createElement("label");l.className="check";l.innerHTML=`<input type="checkbox" data-check="${i}" ${checks[i]?"checked":""}><span>${t}</span>`;$("checks").appendChild(l)});update()}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 document.querySelectorAll("[data-machine]").forEach(b=>b.onclick=()=>{machine=b.dataset.machine;document.querySelectorAll("[data-machine]").forEach(x=>x.classList.toggle("active",x===b))});
-$("tabs").onclick=e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));if(b.dataset.tab==="saved")renderSaved()};
+$("tabs").onclick=e=>{let b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));};
 $("addTool").onclick=()=>{tools.push({no:"T"+String(tools.length+1).padStart(2,"0"),name:"",dia:"",length:"",offset:""});renderTools()};
 $("toolList").oninput=e=>{let i=e.target.dataset.i,k=e.target.dataset.k;if(i!==undefined&&k)tools[+i][k]=e.target.value};
 $("toolList").onclick=e=>{let i=e.target.dataset.del;if(i!==undefined){tools.splice(+i,1);renderTools()}};
 $("checks").onchange=e=>{let i=e.target.dataset.check;if(i!==undefined){checks[+i]=e.target.checked;update()}};
 $("resetChecks").onclick=()=>{checks=taskNames.map(()=>false);renderChecks()};
-async function save(){let d=data();if(!d.part.trim()){alert("제품명 또는 품번을 입력해 주세요.");return}let i=records.findIndex(r=>r.part===d.part&&r.machine===d.machine);if(i>=0)records[i]=d;else records.unshift(d);localStorage.setItem("mctRecords",JSON.stringify(records));if(window.mctCloud?.ready()){try{await window.mctCloud.save(d);alert("현재 기기와 팀 클라우드에 저장했습니다.")}catch(e){alert("이 기기에는 저장했지만 팀 클라우드 저장에 실패했습니다: "+e.message)}}else alert("이 기기에 저장했습니다. 팀 공유를 사용하려면 Supabase 로그인 후 팀을 선택하세요.");}
+async function save(){
+ let d=data();
+ if(!d.part.trim()){alert("제품명 또는 품번을 입력해 주세요.");return}
+ if(!window.mctCloud?.ready()){alert("세팅 기록은 기기에 저장하지 않습니다. Supabase에 연결하고 로그인한 뒤 팀을 선택해 주세요.");return}
+ try{await window.mctCloud.save(d);alert("팀 클라우드에만 저장했습니다. 이 기기에는 세팅 기록을 저장하지 않았습니다.")}
+ catch(e){alert("클라우드 저장 실패: "+e.message+"\n기기에는 저장하지 않았습니다.")}
+}
 $("save").onclick=save;$("saveBottom").onclick=save;
-function renderSaved(){$("savedList").innerHTML="";if(!records.length){$("savedList").innerHTML='<p class="small">저장된 세팅이 없습니다.</p>';return}records.forEach((r,i)=>{let el=document.createElement("div");el.className="item";el.innerHTML=`<div class="itemhead"><span>${esc(r.part)} · ${esc(r.machine)}</span><button class="secondary" data-load="${i}">불러오기</button></div><div class="small">${esc(r.material)} · ${esc(r.updated||"")}</div><button class="danger" data-remove="${i}" style="margin-top:8px">삭제</button>`;$("savedList").appendChild(el)})}
-$("savedList").onclick=e=>{let i=e.target.dataset.load;if(i!==undefined){apply(records[+i]);document.querySelector('[data-tab="basic"]').click()}let j=e.target.dataset.remove;if(j!==undefined&&confirm("이 세팅을 삭제할까요?")){records.splice(+j,1);localStorage.setItem("mctRecords",JSON.stringify(records));renderSaved()}};
-$("export").onclick=()=>{let blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mct-setup-backup.json";a.click();URL.revokeObjectURL(a.href)};
 $("share").onclick=async()=>{let d=data(),txt=`MCT 세팅표
 장비: ${d.machine}
 제품: ${d.part}
