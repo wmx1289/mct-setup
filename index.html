@@ -35,6 +35,36 @@ button{cursor:pointer}.primary{background:var(--blue);color:white;border:0;borde
  <div class="row" style="align-items:center"><div><div class="small">현재 작업 제품</div><strong id="currentPart">새 작업</strong></div><div style="text-align:right"><div class="small">체크 진행률</div><strong id="pct">0%</strong></div></div>
  <div class="progress" style="margin-top:10px"><span id="bar"></span></div>
 </div>
+<div class="card" id="cloudCard">
+ <h2>팀 공유 저장소 · Supabase</h2>
+ <div id="sbConfig">
+  <p class="small">Supabase 프로젝트 URL과 Publishable/anon key를 입력하면 팀 로그인과 클라우드 저장을 사용할 수 있습니다. 공개 키만 사용하며 데이터 접근은 RLS 정책으로 보호됩니다.</p>
+  <label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co">
+  <label>Publishable key 또는 anon key</label><input id="sbKey" placeholder="sb_publishable_... 또는 anon key">
+  <button class="primary" id="sbConnect" style="margin-top:12px">Supabase 연결</button>
+ </div>
+ <div id="sbAuth" class="hidden">
+  <div id="sbStatus" class="small">Supabase 연결됨</div>
+  <div id="sbLoggedOut">
+   <label>작업자 이메일</label><input id="sbEmail" type="email" placeholder="이메일">
+   <label>비밀번호</label><input id="sbPassword" type="password" placeholder="6자 이상">
+   <div class="row" style="margin-top:12px"><button class="primary" id="sbSignIn">로그인</button><button class="secondary" id="sbSignUp">계정 만들기</button></div>
+  </div>
+  <div id="sbLoggedIn" class="hidden">
+   <p id="sbUser" class="small"></p>
+   <label>새 팀 이름</label><input id="teamName" placeholder="예: 1공장 MCT팀">
+   <button class="primary" id="createTeam" style="margin-top:8px">팀 만들기</button>
+   <label>초대 코드로 팀 참가</label><div class="row"><input id="inviteCode" placeholder="팀 초대 코드"><button class="secondary" id="joinTeam">참가</button></div>
+   <label>현재 팀</label><select id="teamSelect"><option value="">팀을 선택하세요</option></select>
+   <div class="row" style="margin-top:12px"><button class="secondary" id="cloudSave">현재 세팅 클라우드 저장</button><button class="secondary" id="cloudRefresh">목록 새로고침</button></div>
+   <button class="secondary" id="syncLocal" style="width:100%;margin-top:8px">기존 이 기기 기록 모두 동기화</button>
+   <div id="cloudList" style="margin-top:12px"></div>
+   <p id="teamInfo" class="small"></p>
+   <button class="secondary" id="sbSignOut" style="width:100%;margin-top:8px">로그아웃</button>
+  </div>
+ </div>
+ <div id="sbMessage" class="small" style="margin-top:10px" role="status"></div>
+</div>
 <nav class="tabs" id="tabs">
  <button class="active" data-tab="basic">기본정보</button><button data-tab="tools">공구세팅</button><button data-tab="origin">좌표세팅</button><button data-tab="cut">가공조건</button><button data-tab="check">작업체크</button><button data-tab="saved">저장목록</button>
 </nav>
@@ -82,6 +112,7 @@ button{cursor:pointer}.primary{background:var(--blue);color:white;border:0;borde
 <div class="notice">안전 안내: 이 앱은 세팅 기록·작업 안내용입니다. CNC에 연결하거나 기계를 움직이거나 좌표/보정값을 자동 입력하지 않습니다. 실제 가공 전에는 장비 매뉴얼과 사내 작업표준에 따라 독립적으로 검증하세요.</div>
 </main>
 <div class="toolbar"><button class="secondary" id="share">세팅표 공유</button><button class="primary" id="saveBottom">저장하기</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
 const taskNames=["도면 및 소재 확인","바이스 및 고정 상태 확인","공구 장착 및 번호 확인","공구 길이·직경 측정 및 보정 확인","공작물 원점 G54~G59 측정","좌표값·부호·단위 재확인","스핀들 및 가공 조건 확인","드라이런·싱글블록 및 첫 제품 검사"];
@@ -120,5 +151,7 @@ ${d.tools.map(t=>`${t.no} ${t.name} Ø${t.dia} 돌출${t.length} 보정메모:${
 가공 메모: ${d.cutnotes}`;if(navigator.share){try{await navigator.share({title:"MCT 세팅표",text:txt})}catch(e){}}else if(navigator.clipboard){await navigator.clipboard.writeText(txt);alert("세팅표를 복사했습니다.")}else{prompt("세팅표를 복사하세요",txt)}};
 document.querySelectorAll("input,select,textarea").forEach(el=>el.addEventListener("input",update));
 renderTools();renderChecks();update();
+window.mctApp={getData:data,apply:apply};
 </script>
+<script src="supabase.js"></script>
 </body></html>
