@@ -72,7 +72,8 @@
   if(!team){say("먼저 팀을 선택하세요.");return}
   try{let n=0;for(const r of JSON.parse(localStorage.getItem("mctRecords")||"[]")){await store(r);n++}say(n+"개 로컬 기록을 팀 클라우드로 동기화했습니다.")}catch(e){say("동기화 실패: "+e.message)}
  };
- window.mctCloud={save:store,ready:()=>!!(user&&team)};\n function renderRows(){
+ window.mctCloud={save:store,ready:()=>!!(user&&team)};
+ function renderRows(){
   const root=$("cloudList");if(!root)return;root.innerHTML="";
   if(!rows.length){root.innerHTML='<p class="small">팀 클라우드에 저장된 세팅이 없습니다.</p>';return}
   rows.forEach((r,i)=>{
