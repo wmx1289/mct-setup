@@ -1,7 +1,7 @@
 /* Supabase team collaboration for MCT Setup Assistant */
 (() => {
  const $=id=>document.getElementById(id);
- const CONFIG_KEY="mct_supabase_config_v1";
+ 
  let client=null,user=null,team=null,rows=[];
  const say=t=>{$("sbMessage").textContent=t||""};
  const toggle=()=>{
@@ -13,7 +13,7 @@
  };
  async function connect(url,key){
   if(!window.supabase?.createClient)throw new Error("Supabase SDK 로딩 실패. 인터넷 연결을 확인하세요.");
-  client=window.supabase.createClient(url,key);
+  client=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data,error}=await client.auth.getSession();if(error)throw error;
   user=data.session?.user||null;
   client.auth.onAuthStateChange((_event,session)=>{
@@ -25,7 +25,7 @@
  $("sbConnect").onclick=async()=>{
   const url=$("sbUrl").value.trim().replace(/\/$/,""),key=$("sbKey").value.trim();
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){say("Supabase URL과 공개 키를 확인하세요.");return}
-  try{await connect(url,key);localStorage.setItem(CONFIG_KEY,JSON.stringify({url,key}));say("Supabase 연결 완료. 로그인하거나 계정을 만드세요.")}catch(e){client=null;toggle();say("연결 실패: "+e.message)}
+  try{await connect(url,key);say("Supabase 연결 완료. 로그인하거나 계정을 만드세요. 연결 정보와 세팅 기록은 브라우저에 저장하지 않습니다.")}catch(e){client=null;toggle();say("연결 실패: "+e.message)}
  };
  $("sbSignUp").onclick=async()=>{
   try{const {error}=await client.auth.signUp({email:$("sbEmail").value.trim(),password:$("sbPassword").value});if(error)throw error;say("가입 요청 완료. 이메일 인증이 설정된 경우 메일의 링크를 누른 뒤 로그인하세요.")}catch(e){say("가입 실패: "+e.message)}
@@ -68,10 +68,6 @@
  }
  $("cloudSave").onclick=async()=>{try{await store(window.mctApp.getData());say("팀 클라우드에 저장했습니다.")}catch(e){say("저장 실패: "+e.message)}};
  $("cloudRefresh").onclick=()=>loadRows().then(()=>say("팀 기록을 새로고침했습니다.")).catch(e=>say(e.message));
- $("syncLocal").onclick=async()=>{
-  if(!team){say("먼저 팀을 선택하세요.");return}
-  try{let n=0;for(const r of JSON.parse(localStorage.getItem("mctRecords")||"[]")){await store(r);n++}say(n+"개 로컬 기록을 팀 클라우드로 동기화했습니다.")}catch(e){say("동기화 실패: "+e.message)}
- };
  window.mctCloud={save:store,ready:()=>!!(user&&team)};
  function renderRows(){
   const root=$("cloudList");if(!root)return;root.innerHTML="";
@@ -86,5 +82,4 @@
    el.append(title,meta,load,del);root.appendChild(el)
   })
  }
- (async()=>{try{const cfg=JSON.parse(localStorage.getItem(CONFIG_KEY)||"null");if(cfg){$("sbUrl").value=cfg.url;$("sbKey").value=cfg.key;await connect(cfg.url,cfg.key)}}catch(e){client=null;toggle();say("저장된 Supabase 연결정보를 확인하세요: "+e.message)}})();
 })();
